@@ -44,6 +44,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Barbell Bench Press').last);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(DropdownButtonFormField<Equipment>));
+    await tester.tap(find.byType(DropdownButtonFormField<Equipment>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Barbell').last);
+    await tester.pumpAndSettle();
     await tester.enterText(field('Rest (in seconds)'), '75');
     await tester.tap(find.text('Add to Monday'));
     await tester.pumpAndSettle();
@@ -58,5 +63,6 @@ void main() {
     final exercise = store.exercisesOf(plan.id).single;
     expect(exercise.dayOfWeek, 2);
     expect(exercise.restSeconds, 75);
+    expect(exercise.equipmentName, 'Barbell');
   });
 }

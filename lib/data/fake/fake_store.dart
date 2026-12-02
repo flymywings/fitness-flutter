@@ -28,6 +28,18 @@ class FakeStore {
 
   final List<FakeAccount> accounts = [];
   final List<Exercise> exercises = [];
+  final List<Equipment> equipments = [
+    for (final (i, n) in const [
+      'Barbell',
+      'Dumbbell',
+      'Kettlebell',
+      'Machine',
+      'Cable',
+      'Bodyweight',
+      'Band',
+    ].indexed)
+      Equipment(id: i + 1, name: n),
+  ];
   final List<Plan> plans = [];
   final List<PlanExercise> planExercises = []; // planId lives in _planOf
   final Map<PlanExercise, int> _planOf = Map.identity();
@@ -44,10 +56,36 @@ class FakeStore {
 
   int _nextPlanId = 1;
   int _nextLogId = 1;
+  int _nextPlanExerciseId = 1;
 
   // --- helpers used by repositories ---
   List<PlanExercise> exercisesOf(int planId) =>
       planExercises.where((e) => _planOf[e] == planId).toList();
+
+  int nextPlanExerciseId() => _nextPlanExerciseId++;
+
+  int? planIdOf(PlanExercise e) => _planOf[e];
+
+  Equipment equipmentById(int id) => equipments.firstWhere((e) => e.id == id);
+
+  /// Picks a believable equipment for a seeded exercise name.
+  Equipment _equipmentFor(String exercise) {
+    final n = exercise.toLowerCase();
+    final name = n.contains('barbell') ||
+            n.contains('squat') && !n.contains('bodyweight') ||
+            n.contains('deadlift')
+        ? 'Barbell'
+        : n.contains('dumbbell')
+        ? 'Dumbbell'
+        : n.contains('kettlebell')
+        ? 'Kettlebell'
+        : n.contains('cable') || n.contains('pushdown') || n.contains('pulldown')
+        ? 'Cable'
+        : n.contains('press') || n.contains('calf') || n.contains('hip thrust')
+        ? 'Machine'
+        : 'Bodyweight';
+    return equipments.firstWhere((e) => e.name == name);
+  }
 
   void addPlanExercise(int planId, PlanExercise e) {
     planExercises.add(e);
@@ -177,12 +215,16 @@ class FakeStore {
     ];
     for (final r in pe) {
       final e = ex(r.$2);
+      final eq = _equipmentFor(e.name);
       addPlanExercise(
         r.$1,
         PlanExercise(
+          id: nextPlanExerciseId(),
           exerciseId: e.id,
           name: e.name,
           muscle: e.muscle,
+          equipmentId: eq.id,
+          equipmentName: eq.name,
           sets: r.$5,
           reps: r.$6,
           dayOfWeek: r.$3,
@@ -211,11 +253,14 @@ class FakeStore {
     ];
     for (final l in lg) {
       final e = ex(l.$3);
+      final pe = planExercises.firstWhere(
+        (p) => _planOf[p] == l.$2 && p.exerciseId == e.id,
+      );
       logs.add((
         uid(l.$1),
         WorkoutLog(
           id: nextLogId(),
-          exerciseId: e.id,
+          planExerciseId: pe.id,
           exerciseName: e.name,
           planId: l.$2,
           loggedAt: today.subtract(Duration(days: l.$4)),

@@ -488,6 +488,7 @@ class _DayCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(exercise.name, style: text.bodyLarge),
             Text(_exerciseDetails(exercise), style: text.bodySmall),
+            Text(exercise.equipmentName, style: text.bodySmall),
           ],
         ],
       ),

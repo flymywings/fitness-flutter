@@ -74,6 +74,10 @@ final exercisesProvider = FutureProvider<List<Exercise>>(
   (ref) => ref.watch(planRepositoryProvider).getExercises(),
 );
 
+final equipmentsProvider = FutureProvider<List<Equipment>>(
+  (ref) => ref.watch(planRepositoryProvider).getEquipments(),
+);
+
 final recentLogsProvider = FutureProvider<List<WorkoutLog>>((ref) {
   ref.watch(authStateProvider);
   return ref.watch(workoutRepositoryProvider).getRecentLogs(limit: 200);

@@ -23,9 +23,12 @@ final _plan = Plan(
 );
 
 const _bench = PlanExercise(
+  id: 501,
   exerciseId: 17,
   name: 'Barbell Bench Press',
   muscle: Muscle.chest,
+  equipmentId: 1,
+  equipmentName: 'Barbell',
   sets: 2,
   reps: 8,
   dayOfWeek: 2,
@@ -125,11 +128,21 @@ void main() {
     await tester.pump();
     expect(find.text('Complete the final set'), findsOneWidget);
 
-    await tester.ensureVisible(find.byTooltip('Set 2, ready'));
+    Future<void> centre(Finder finder) async {
+      await Scrollable.ensureVisible(
+        tester.element(finder),
+        alignment: 0.3,
+      );
+      await tester.pump();
+    }
+
+    await centre(find.byTooltip('Set 2, ready'));
     await tester.tap(find.byTooltip('Set 2, ready'));
     await tester.pump();
+    await centre(find.byTooltip('Set 2, logged'));
     await tester.tap(find.byTooltip('Set 2, logged'));
     await tester.pump();
+    await centre(find.text('Finish workout'));
     await tester.tap(find.text('Finish workout'));
     await tester.pumpAndSettle();
 
@@ -137,8 +150,7 @@ void main() {
     expect(find.text('175 kg'), findsOneWidget);
     expect(find.text('1 of 2 · 1 skipped'), findsOneWidget);
     final log = repository.saved.single;
-    expect(log.planId, _plan.id);
-    expect(log.exerciseId, _bench.exerciseId);
+    expect(log.planExerciseId, _bench.id);
     expect(log.setsDone, 1);
     expect(log.repsDone, 7);
 

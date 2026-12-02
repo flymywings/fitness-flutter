@@ -216,6 +216,10 @@ class _WorkoutSessionState extends ConsumerState<_WorkoutSession>
     _keepDraft();
   }
 
+  void _setSubstitute(_ExerciseProgress exercise, Equipment? equipment) {
+    setState(() => exercise.substitute = equipment);
+  }
+
   void _toggleSet(int exerciseIndex, int setIndex) {
     if (_saving) return;
     final exercise = _draft.exercises[exerciseIndex];

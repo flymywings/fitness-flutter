@@ -27,6 +27,7 @@ abstract class PlanRepository {
   Future<List<Plan>> getSavedPlans();
   Future<List<PlanExercise>> getPlanExercises(int planId);
   Future<List<Exercise>> getExercises();
+  Future<List<Equipment>> getEquipments();
   Future<int> createPlan(NewPlan plan);
   Future<void> savePlan(int planId);
   Future<void> unsavePlan(int planId);

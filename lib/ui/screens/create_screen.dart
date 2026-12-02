@@ -29,6 +29,7 @@ class CreateScreen extends ConsumerStatefulWidget {
 class _DraftExercise {
   const _DraftExercise(
     this.exercise,
+    this.equipment,
     this.day,
     this.sets,
     this.reps,
@@ -36,6 +37,7 @@ class _DraftExercise {
   );
 
   final Exercise exercise;
+  final Equipment equipment;
   final int day;
   final int sets;
   final int reps;
@@ -43,6 +45,7 @@ class _DraftExercise {
 
   NewPlanExercise toInput() => NewPlanExercise(
     exerciseId: exercise.id,
+    equipmentId: equipment.id,
     dayOfWeek: day,
     sets: sets,
     reps: reps,
@@ -89,6 +92,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         exercises.map(
           (e) => _DraftExercise(
             Exercise(id: e.exerciseId, name: e.name, muscle: e.muscle),
+            Equipment(id: e.equipmentId, name: e.equipmentName),
             e.dayOfWeek,
             e.sets,
             e.reps,
@@ -290,7 +294,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                               style: theme.textTheme.bodySmall,
                             ),
                             Text(
-                              draft.exercise.muscle.label,
+                              '${draft.exercise.muscle.label} · ${draft.equipment.name}',
                               style: theme.textTheme.bodySmall,
                             ),
                           ],
@@ -946,6 +950,7 @@ class _ExerciseSheetState extends ConsumerState<_ExerciseSheet> {
     text: '${widget.initial?.rest ?? PlanExercise.defaultRestSeconds}',
   );
   Exercise? _exercise;
+  Equipment? _equipment;
   late int _day = widget.initial?.day ?? widget.initialDay;
   String? _error;
 
@@ -953,6 +958,7 @@ class _ExerciseSheetState extends ConsumerState<_ExerciseSheet> {
   void initState() {
     super.initState();
     _exercise = widget.initial?.exercise;
+    _equipment = widget.initial?.equipment;
   }
 
   @override
@@ -968,7 +974,9 @@ class _ExerciseSheetState extends ConsumerState<_ExerciseSheet> {
     final reps = int.tryParse(_reps.text.trim());
     final rest = int.tryParse(_rest.text.trim());
     final exercise = _exercise;
+    final equipment = _equipment;
     if (exercise == null ||
+        equipment == null ||
         sets == null ||
         sets < 1 ||
         reps == null ||
@@ -979,18 +987,23 @@ class _ExerciseSheetState extends ConsumerState<_ExerciseSheet> {
       setState(
         () => _error = exercise == null
             ? 'Choose an exercise.'
+            : equipment == null
+            ? 'Choose the equipment.'
             : sets == null || sets < 1 || reps == null || reps < 1
             ? 'Enter positive whole numbers for sets and reps.'
             : 'Enter a rest time between 0 and 90 seconds.',
       );
       return;
     }
-    Navigator.of(context).pop(_DraftExercise(exercise, _day, sets, reps, rest));
+    Navigator.of(
+      context,
+    ).pop(_DraftExercise(exercise, equipment, _day, sets, reps, rest));
   }
 
   @override
   Widget build(BuildContext context) {
     final exercises = ref.watch(exercisesProvider);
+    final equipments = ref.watch(equipmentsProvider);
     final text = Theme.of(context).textTheme;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -1050,6 +1063,35 @@ class _ExerciseSheetState extends ConsumerState<_ExerciseSheet> {
                         ),
                     ],
                     onChanged: (v) => setState(() => _exercise = v),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              equipments.when(
+                loading: () => const LinearProgressIndicator(),
+                error: (error, _) => ErrorState(
+                  error,
+                  onRetry: () => ref.invalidate(equipmentsProvider),
+                ),
+                data: (items) => _Labeled(
+                  'Equipment',
+                  DropdownButtonFormField<Equipment>(
+                    initialValue: items
+                        .where((item) => item.id == _equipment?.id)
+                        .firstOrNull,
+                    isExpanded: true,
+                    hint: const Text('Choose the equipment'),
+                    items: [
+                      for (final equipment in items)
+                        DropdownMenuItem(
+                          value: equipment,
+                          child: Text(
+                            equipment.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => _equipment = v),
                   ),
                 ),
               ),

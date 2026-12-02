@@ -11,7 +11,7 @@ import '../../domain/models/models.dart';
 import '../../domain/repositories/repositories.dart';
 
 /// Joins plans -> users through plans.creator_id. The explicit hint avoids
-/// PGRST201 ("more than one relationship") if saved_plans ever gets a primary key.
+/// PGRST201 ("more than one relationship") when saved_plans is also embedded.
 const _planCols =
     'id,title,difficulty,duration_weeks,is_public,created_at,'
     'category,creator_id,users!plans_creator_id_fkey(username)';
@@ -164,25 +164,6 @@ class SupabaseAuthRepository implements AuthRepository {
 class SupabasePlanRepository implements PlanRepository {
   SupabasePlanRepository(this._c);
   final SupabaseClient _c;
-  Future<bool>? _restColumn;
-
-  Future<bool> _hasRestColumn() {
-    return _restColumn ??= _detectRestColumn();
-  }
-
-  Future<bool> _detectRestColumn() async {
-    try {
-      await _c.from('plan_exercises').select('rest').limit(0);
-      return true;
-    } on PostgrestException catch (e) {
-      if (e.code == '42703' || e.code == 'PGRST204') return false;
-      _restColumn = null;
-      rethrow;
-    } catch (_) {
-      _restColumn = null;
-      rethrow;
-    }
-  }
 
   String get _uid {
     final id = _c.auth.currentUser?.id;
@@ -225,12 +206,12 @@ class SupabasePlanRepository implements PlanRepository {
   @override
   Future<List<PlanExercise>> getPlanExercises(int planId) async {
     try {
-      final hasRest = await _hasRestColumn();
       final rows = await _c
           .from('plan_exercises')
           .select(
-            'sets,reps,day_of_week,sort_order,${hasRest ? 'rest,' : ''}'
-            'exercises!inner(id,name,primary_muscle_group)',
+            'id,sets,reps,rest,day_of_week,sort_order,'
+            'exercises!inner(id,name,primary_muscle_group),'
+            'equipments!inner(id,name)',
           )
           .eq('plan_id', planId)
           .order('day_of_week')
@@ -255,46 +236,65 @@ class SupabasePlanRepository implements PlanRepository {
   }
 
   @override
+  Future<List<Equipment>> getEquipments() async {
+    try {
+      final rows = await _c.from('equipments').select('id,name').order('name');
+      return rows.map(Equipment.fromJson).toList();
+    } catch (e) {
+      throw friendlyError(e);
+    }
+  }
+
+  Map<String, dynamic> _planJson(NewPlan plan) => {
+    // creator_id and created_at default on the server.
+    'title': plan.title,
+    'duration_weeks': plan.durationWeeks,
+    'difficulty': plan.difficulty.db,
+    'category': plan.category.db,
+    'is_public': plan.isPublic,
+  };
+
+  List<Map<String, dynamic>> _exercisesJson(NewPlan plan) => [
+    for (var i = 0; i < plan.exercises.length; i++)
+      {
+        'exercise_id': plan.exercises[i].exerciseId,
+        'equipment_id': plan.exercises[i].equipmentId,
+        'day_of_week': plan.exercises[i].dayOfWeek,
+        'sort_order': i + 1,
+        'sets': plan.exercises[i].sets,
+        'reps': plan.exercises[i].reps,
+        'rest': plan.exercises[i].restSeconds,
+      },
+  ];
+
+  /// Saves the plan and its exercises in one transaction through the
+  /// `create_plan_with_exercises` database function, so a failure cannot leave
+  /// an empty plan behind. If the function is missing, falls back to two inserts.
+  @override
   Future<int> createPlan(NewPlan plan) async {
     try {
-      final hasRest = plan.exercises.isNotEmpty && await _hasRestColumn();
-      if (!hasRest &&
-          plan.exercises.any(
-            (e) => e.restSeconds != PlanExercise.defaultRestSeconds,
-          )) {
-        throw AppException(
-          'This database does not support custom rest times yet.',
+      try {
+        final id = await _c.rpc(
+          'create_plan_with_exercises',
+          params: {'p_plan': _planJson(plan), 'p_exercises': _exercisesJson(plan)},
         );
+        return (id as num).toInt();
+      } on PostgrestException catch (e) {
+        if (e.code != 'PGRST202') rethrow; // function not found
       }
       final created = await _c
           .from('plans')
-          .insert({
-            // creator_id defaults to auth.uid() on the server.
-            'title': plan.title,
-            'duration_weeks': plan.durationWeeks,
-            'difficulty': plan.difficulty.db,
-            'category': plan.category.db,
-            'is_public': plan.isPublic,
-            'created_at': _date(
-              DateTime.now(),
-            ), // column is a date with no default
-          })
+          .insert(_planJson(plan))
           .select('id')
           .single();
       final id = (created['id'] as num).toInt();
-      if (plan.exercises.isNotEmpty) {
+      try {
         await _c.from('plan_exercises').insert([
-          for (var i = 0; i < plan.exercises.length; i++)
-            {
-              'plan_id': id,
-              'exercise_id': plan.exercises[i].exerciseId,
-              'day_of_week': plan.exercises[i].dayOfWeek,
-              'sort_order': i + 1,
-              'sets': plan.exercises[i].sets,
-              'reps': plan.exercises[i].reps,
-              if (hasRest) 'rest': plan.exercises[i].restSeconds,
-            },
+          for (final row in _exercisesJson(plan)) {...row, 'plan_id': id},
         ]);
+      } catch (_) {
+        await _c.from('plans').delete().eq('id', id); // undo the empty plan
+        rethrow;
       }
       return id;
     } catch (e) {
@@ -353,21 +353,16 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
       await _c.from('workout_logs').insert([
         for (final l in logs)
           {
-            // user_id is sent explicitly: its server default is a random uuid.
-            'user_id': uid,
-            'exercise_id': l.exerciseId,
-            'plan_id': l.planId,
+            'user_id': uid, // also the server default; RLS checks it
+            'plan_exercise_id': l.planExerciseId,
+            if (l.substituteEquipmentId != null)
+              'subtitute_equipment_id': l.substituteEquipmentId,
             'logged_at': _date(DateTime.now()),
             'total_sets_done': l.setsDone,
             'total_reps_done': l.repsDone,
           },
       ]);
     } on PostgrestException catch (e) {
-      if (e.code == '42501') {
-        throw AppException(
-          'Saving workouts is not enabled on the server yet. Ask the database owner to add an insert policy on workout_logs.',
-        );
-      }
       throw friendlyError(e);
     } catch (e) {
       throw friendlyError(e);
@@ -382,7 +377,8 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
       final rows = await _c
           .from('workout_logs')
           .select(
-            'id,exercise_id,plan_id,logged_at,total_sets_done,total_reps_done,exercises(name)',
+            'id,plan_exercise_id,logged_at,total_sets_done,total_reps_done,'
+            'plan_exercises(plan_id,exercises(name))',
           )
           .eq('user_id', uid)
           .order('logged_at', ascending: false)

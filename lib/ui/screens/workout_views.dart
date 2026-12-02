@@ -292,6 +292,11 @@ extension _WorkoutViews on _WorkoutSessionState {
                 children: [
                   if (expanded) ...[
                     _inputs(entry, key: ValueKey((_draft.day, index))),
+                    const SizedBox(height: 12),
+                    _equipmentPicker(
+                      entry,
+                      key: ValueKey(('equipment', _draft.day, index)),
+                    ),
                     const SizedBox(height: 16),
                   ],
                   Wrap(
@@ -314,6 +319,34 @@ extension _WorkoutViews on _WorkoutSessionState {
             ),
         ],
       ),
+    );
+  }
+
+  /// Planned equipment, with an option to log a different one instead.
+  Widget _equipmentPicker(_ExerciseProgress entry, {Key? key}) {
+    final items = ref.watch(equipmentsProvider).value;
+    final planned = entry.exercise.equipmentName;
+    if (items == null) return Text('Equipment · $planned', key: key);
+    return DropdownButtonFormField<int?>(
+      key: key,
+      initialValue: entry.substitute?.id,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Equipment'),
+      items: [
+        DropdownMenuItem<int?>(value: null, child: Text('$planned (planned)')),
+        for (final e in items)
+          if (e.id != entry.exercise.equipmentId)
+            DropdownMenuItem<int?>(
+              value: e.id,
+              child: Text('${e.name} instead of $planned'),
+            ),
+      ],
+      onChanged: _saving
+          ? null
+          : (id) => _setSubstitute(
+              entry,
+              id == null ? null : items.firstWhere((e) => e.id == id),
+            ),
     );
   }
 

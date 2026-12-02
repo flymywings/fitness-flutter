@@ -84,6 +84,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Barbell Bench Press').last);
     await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<Equipment>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Barbell').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Add exercise'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Edit'));

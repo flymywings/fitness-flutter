@@ -129,6 +129,12 @@ class FakePlanRepository implements PlanRepository {
   }
 
   @override
+  Future<List<Equipment>> getEquipments() async {
+    await Future<void>.delayed(_latency);
+    return [..._s.equipments]..sort((a, b) => a.name.compareTo(b.name));
+  }
+
+  @override
   Future<int> createPlan(NewPlan plan) async {
     await Future<void>.delayed(_latency);
     final uid = _uid;
@@ -151,12 +157,16 @@ class FakePlanRepository implements PlanRepository {
     for (var i = 0; i < plan.exercises.length; i++) {
       final x = plan.exercises[i];
       final ex = _s.exercises.firstWhere((e) => e.id == x.exerciseId);
+      final eq = _s.equipmentById(x.equipmentId);
       _s.addPlanExercise(
         id,
         PlanExercise(
+          id: _s.nextPlanExerciseId(),
           exerciseId: ex.id,
           name: ex.name,
           muscle: ex.muscle,
+          equipmentId: eq.id,
+          equipmentName: eq.name,
           sets: x.sets,
           reps: x.reps,
           dayOfWeek: x.dayOfWeek,
@@ -193,14 +203,17 @@ class FakeWorkoutRepository implements WorkoutRepository {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     for (final l in logs) {
-      final ex = _s.exercises.firstWhere((e) => e.id == l.exerciseId);
+      final pe = _s.planExercises.firstWhere(
+        (e) => e.id == l.planExerciseId,
+        orElse: () => throw AppException('That item is no longer available.'),
+      );
       _s.logs.add((
         uid,
         WorkoutLog(
           id: _s.nextLogId(),
-          exerciseId: ex.id,
-          exerciseName: ex.name,
-          planId: l.planId,
+          planExerciseId: pe.id,
+          exerciseName: pe.name,
+          planId: _s.planIdOf(pe),
           loggedAt: today,
           totalSetsDone: l.setsDone,
           totalRepsDone: l.repsDone,

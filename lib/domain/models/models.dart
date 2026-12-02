@@ -99,14 +99,27 @@ class Exercise {
   );
 }
 
-/// Row of `public.plan_exercises` joined with `exercises`.
+/// Row of `public.equipments`.
+class Equipment {
+  const Equipment({required this.id, required this.name});
+  final int id;
+  final String name;
+
+  factory Equipment.fromJson(Map<String, dynamic> j) =>
+      Equipment(id: (j['id'] as num).toInt(), name: j['name'] as String);
+}
+
+/// Row of `public.plan_exercises` joined with `exercises` and `equipments`.
 class PlanExercise {
   static const defaultRestSeconds = 60;
 
   const PlanExercise({
+    required this.id,
     required this.exerciseId,
     required this.name,
     required this.muscle,
+    required this.equipmentId,
+    required this.equipmentName,
     required this.sets,
     required this.reps,
     required this.dayOfWeek,
@@ -114,9 +127,13 @@ class PlanExercise {
     this.restSeconds = defaultRestSeconds,
   });
 
+  /// `plan_exercises.id`. This is what a workout log points at.
+  final int id;
   final int exerciseId;
   final String name;
   final Muscle muscle;
+  final int equipmentId;
+  final String equipmentName;
   final int sets;
   final int reps; // number, not text: the DB column is int
   final int dayOfWeek;
@@ -125,8 +142,12 @@ class PlanExercise {
 
   factory PlanExercise.fromJson(Map<String, dynamic> j) {
     final ex = j['exercises'] as Map<String, dynamic>;
+    final eq = j['equipments'] as Map<String, dynamic>;
     return PlanExercise(
+      id: (j['id'] as num).toInt(),
       exerciseId: (ex['id'] as num).toInt(),
+      equipmentId: (eq['id'] as num).toInt(),
+      equipmentName: eq['name'] as String,
       name: ex['name'] as String,
       muscle: Muscle.fromDb(ex['primary_muscle_group'] as String?),
       sets: (j['sets'] as num).toInt(),
@@ -138,11 +159,12 @@ class PlanExercise {
   }
 }
 
-/// Row of `public.workout_logs` joined with the exercise name.
+/// Row of `public.workout_logs`. The exercise name and plan id come from the
+/// joined `plan_exercises` row.
 class WorkoutLog {
   const WorkoutLog({
     required this.id,
-    required this.exerciseId,
+    required this.planExerciseId,
     required this.exerciseName,
     required this.planId,
     required this.loggedAt,
@@ -151,24 +173,27 @@ class WorkoutLog {
   });
 
   final int id;
-  final int exerciseId;
+  final int planExerciseId;
   final String exerciseName;
   final int? planId;
   final DateTime loggedAt;
   final int totalSetsDone;
   final int totalRepsDone;
 
-  factory WorkoutLog.fromJson(Map<String, dynamic> j) => WorkoutLog(
-    id: (j['id'] as num).toInt(),
-    exerciseId: (j['exercise_id'] as num).toInt(),
-    exerciseName:
-        (j['exercises'] as Map<String, dynamic>?)?['name'] as String? ??
-        'Exercise',
-    planId: (j['plan_id'] as num?)?.toInt(),
-    loggedAt: DateTime.parse(j['logged_at'] as String),
-    totalSetsDone: (j['total_sets_done'] as num).toInt(),
-    totalRepsDone: (j['total_reps_done'] as num).toInt(),
-  );
+  factory WorkoutLog.fromJson(Map<String, dynamic> j) {
+    final pe = j['plan_exercises'] as Map<String, dynamic>?;
+    return WorkoutLog(
+      id: (j['id'] as num).toInt(),
+      planExerciseId: (j['plan_exercise_id'] as num).toInt(),
+      exerciseName:
+          (pe?['exercises'] as Map<String, dynamic>?)?['name'] as String? ??
+          'Exercise',
+      planId: (pe?['plan_id'] as num?)?.toInt(),
+      loggedAt: DateTime.parse(j['logged_at'] as String),
+      totalSetsDone: (j['total_sets_done'] as num).toInt(),
+      totalRepsDone: (j['total_reps_done'] as num).toInt(),
+    );
+  }
 }
 
 /// Input for creating a plan.
@@ -192,28 +217,32 @@ class NewPlan {
 class NewPlanExercise {
   const NewPlanExercise({
     required this.exerciseId,
+    required this.equipmentId,
     required this.dayOfWeek,
     required this.sets,
     required this.reps,
     this.restSeconds = PlanExercise.defaultRestSeconds,
   });
   final int exerciseId;
+  final int equipmentId;
   final int dayOfWeek;
   final int sets;
   final int reps;
   final int restSeconds;
 }
 
-/// Input for logging one finished exercise.
+/// Input for logging one finished plan exercise.
 class NewWorkoutLog {
   const NewWorkoutLog({
-    required this.exerciseId,
-    required this.planId,
+    required this.planExerciseId,
     required this.setsDone,
     required this.repsDone,
+    this.substituteEquipmentId,
   });
-  final int exerciseId;
-  final int? planId;
+  final int planExerciseId;
+
+  /// `workout_logs.subtitute_equipment_id` (the column name has this typo).
+  final int? substituteEquipmentId;
   final int setsDone;
   final int repsDone;
 }

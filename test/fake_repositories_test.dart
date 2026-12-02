@@ -89,6 +89,7 @@ void main() {
         exercises: [
           NewPlanExercise(
             exerciseId: 1,
+            equipmentId: 1,
             dayOfWeek: 2,
             sets: 3,
             reps: 10,
@@ -100,17 +101,22 @@ void main() {
     expect((await plans.getPlans()).any((p) => p.id == id), isTrue);
     expect((await plans.getPlanExercises(id)).single.reps, 10);
     expect((await plans.getPlanExercises(id)).single.restSeconds, 75);
+    expect((await plans.getPlanExercises(id)).single.equipmentName, 'Barbell');
+    expect((await plans.getEquipments()).length, 7);
 
     await plans.savePlan(9001);
     expect((await plans.getSavedPlans()).any((p) => p.id == 9001), isTrue);
     await plans.unsavePlan(9001);
     expect((await plans.getSavedPlans()).any((p) => p.id == 9001), isFalse);
 
+    final planExerciseId = (await plans.getPlanExercises(id)).single.id;
     await workouts.logWorkout([
-      NewWorkoutLog(exerciseId: 1, planId: id, setsDone: 3, repsDone: 30),
+      NewWorkoutLog(planExerciseId: planExerciseId, setsDone: 3, repsDone: 30),
     ]);
     final logs = await workouts.getRecentLogs();
     expect(logs.first.exerciseName, 'Barbell Bench Press');
+    expect(logs.first.planId, id);
+    expect(logs.first.planExerciseId, planExerciseId);
     expect(logs.first.totalRepsDone, 30);
   });
 
@@ -139,6 +145,7 @@ void main() {
     expect(plan.creatorName, 'bob');
 
     final pe = PlanExercise.fromJson({
+      'id': 31,
       'sets': 4,
       'reps': 8,
       'day_of_week': 2,
@@ -149,9 +156,28 @@ void main() {
         'name': 'Barbell Row',
         'primary_muscle_group': 'Back',
       },
+      'equipments': {'id': 1, 'name': 'Barbell'},
     });
+    expect(pe.id, 31);
     expect(pe.muscle, Muscle.back);
     expect(pe.reps, 8);
     expect(pe.restSeconds, 75);
+    expect(pe.equipmentId, 1);
+    expect(pe.equipmentName, 'Barbell');
+
+    final log = WorkoutLog.fromJson({
+      'id': 5,
+      'plan_exercise_id': 31,
+      'logged_at': '2026-12-01',
+      'total_sets_done': 3,
+      'total_reps_done': 24,
+      'plan_exercises': {
+        'plan_id': 9,
+        'exercises': {'name': 'Barbell Row'},
+      },
+    });
+    expect(log.planExerciseId, 31);
+    expect(log.planId, 9);
+    expect(log.exerciseName, 'Barbell Row');
   });
 }

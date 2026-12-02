@@ -84,6 +84,9 @@ class _ExerciseProgress {
   String weightInput = '0';
   String repsInput;
 
+  /// Equipment used instead of the planned one. Null means the planned one.
+  Equipment? substitute;
+
   int get restSeconds => WorkoutRestTimer.limit(exercise.restSeconds);
   int? get reps => int.tryParse(repsInput.trim());
 
@@ -197,8 +200,8 @@ class _WorkoutResult {
         for (final e in draft.exercises)
           if (e.completed > 0)
             NewWorkoutLog(
-              exerciseId: e.exercise.exerciseId,
-              planId: draft.plan.id,
+              planExerciseId: e.exercise.id,
+              substituteEquipmentId: e.substitute?.id,
               setsDone: e.completed,
               repsDone: e.sets
                   .where((set) => set.isLogged)
