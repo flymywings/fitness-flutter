@@ -206,6 +206,12 @@ class _WorkoutResult {
               repsDone: e.sets
                   .where((set) => set.isLogged)
                   .fold(0, (reps, set) => reps + set.reps),
+              maxWeightKg: e.sets
+                  .where((set) => set.isLogged)
+                  .fold<double>(0, (m, set) => set.weight > m ? set.weight : m),
+              totalVolumeKg: e.sets
+                  .where((set) => set.isLogged)
+                  .fold<double>(0, (v, set) => v + set.volume),
             ),
       ];
 

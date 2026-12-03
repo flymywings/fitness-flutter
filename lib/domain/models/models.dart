@@ -238,6 +238,8 @@ class NewWorkoutLog {
     required this.setsDone,
     required this.repsDone,
     this.substituteEquipmentId,
+    this.maxWeightKg,
+    this.totalVolumeKg,
   });
   final int planExerciseId;
 
@@ -245,6 +247,12 @@ class NewWorkoutLog {
   final int? substituteEquipmentId;
   final int setsDone;
   final int repsDone;
+
+  /// `workout_logs.max_weight_kg`: the heaviest logged set, in kg.
+  final double? maxWeightKg;
+
+  /// `workout_logs.total_volume_kg`: weight × reps summed over logged sets.
+  final double? totalVolumeKg;
 }
 
 enum SignUpResult { signedIn, confirmEmail }

@@ -276,7 +276,10 @@ class SupabasePlanRepository implements PlanRepository {
       try {
         final id = await _c.rpc(
           'create_plan_with_exercises',
-          params: {'p_plan': _planJson(plan), 'p_exercises': _exercisesJson(plan)},
+          params: {
+            'p_plan': _planJson(plan),
+            'p_exercises': _exercisesJson(plan),
+          },
         );
         return (id as num).toInt();
       } on PostgrestException catch (e) {
@@ -349,19 +352,30 @@ class SupabaseWorkoutRepository implements WorkoutRepository {
   Future<void> logWorkout(List<NewWorkoutLog> logs) async {
     final uid = _c.auth.currentUser?.id;
     if (uid == null) throw AppException('Please log in first.');
+    List<Map<String, dynamic>> rows({required bool withWeight}) => [
+      for (final l in logs)
+        {
+          'user_id': uid, // also the server default; RLS checks it
+          'plan_exercise_id': l.planExerciseId,
+          if (l.substituteEquipmentId != null)
+            'subtitute_equipment_id': l.substituteEquipmentId,
+          'logged_at': _date(DateTime.now()),
+          'total_sets_done': l.setsDone,
+          'total_reps_done': l.repsDone,
+          if (withWeight && l.maxWeightKg != null)
+            'max_weight_kg': l.maxWeightKg,
+          if (withWeight && l.totalVolumeKg != null)
+            'total_volume_kg': l.totalVolumeKg,
+        },
+    ];
     try {
-      await _c.from('workout_logs').insert([
-        for (final l in logs)
-          {
-            'user_id': uid, // also the server default; RLS checks it
-            'plan_exercise_id': l.planExerciseId,
-            if (l.substituteEquipmentId != null)
-              'subtitute_equipment_id': l.substituteEquipmentId,
-            'logged_at': _date(DateTime.now()),
-            'total_sets_done': l.setsDone,
-            'total_reps_done': l.repsDone,
-          },
-      ]);
+      try {
+        await _c.from('workout_logs').insert(rows(withWeight: true));
+      } on PostgrestException catch (e) {
+        // A database without the weight columns still gets the log.
+        if (e.code != 'PGRST204' && e.code != '42703') rethrow;
+        await _c.from('workout_logs').insert(rows(withWeight: false));
+      }
     } on PostgrestException catch (e) {
       throw friendlyError(e);
     } catch (e) {
