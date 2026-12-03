@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
+import '../widgets/pace_brand.dart';
 import '../widgets/shared_widgets.dart';
 
 const _accessPadding = EdgeInsets.symmetric(horizontal: AppTokens.space5);
@@ -72,7 +73,7 @@ class LandingScreen extends StatelessWidget {
           const SizedBox(height: AppTokens.space4),
           const _PaceWordmark(size: 126),
           const Text(
-            'TRAIN WITH INTENT',
+            'KEEP UP THE GOOD WORK',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: AppTokens.fontSmall,
@@ -484,12 +485,7 @@ class _DesktopAccess extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  'PACE',
-                  style: text.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                const PaceLogo(width: 140),
                 const Spacer(),
                 TextButton(
                   onPressed: welcome
@@ -511,7 +507,7 @@ class _DesktopAccess extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'BUILT FOR YOUR NEXT CHAPTER',
+                        'KEEP UP THE GOOD WORK',
                         style: text.bodySmall?.copyWith(
                           color: AppTokens.error,
                           fontWeight: FontWeight.w600,
@@ -630,20 +626,8 @@ class _PaceWordmark extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => FittedBox(
-    fit: BoxFit.scaleDown,
-    child: Text(
-      'PACE',
-      textScaler: TextScaler.noScaling,
-      style: TextStyle(
-        color: AppTokens.textPrimary,
-        fontSize: size,
-        fontWeight: FontWeight.w800,
-        height: 1,
-        letterSpacing: -size * .06,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      Center(child: PaceLogo(width: size * 2.2));
 }
 
 class _PlanPreview extends StatelessWidget {

@@ -25,7 +25,7 @@ void main() {
     (t) async {
       await t.pumpWidget(const ProviderScope(child: FitnessApp()));
       await settle(t);
-      expect(find.text('PACE'), findsOneWidget);
+      expect(find.bySemanticsLabel('PACE'), findsOneWidget);
 
       await tapVisible(t, find.text('Log in'));
       await t.pumpAndSettle();

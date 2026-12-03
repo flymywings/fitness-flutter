@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
+import '../widgets/pace_brand.dart';
 import 'create_screen.dart';
 import 'desktop_workspace.dart';
 import 'home_plans_profile.dart';
@@ -223,14 +224,12 @@ class _WorkspaceSidebar extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'PACE',
-                    style: text.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: PaceLogo(width: 128),
                   ),
                   const SizedBox(height: 18),
-                  const PaceLabel('Find your stride'),
+                  const PaceLabel('Keep up the good work'),
                   const SizedBox(height: 20),
                   for (final index in [0, 1, 2, 4, 3, 5])
                     Padding(

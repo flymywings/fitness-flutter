@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../ui/screens/auth_screens.dart';
 import '../ui/screens/main_shell.dart';
 import '../ui/theme/app_theme.dart';
+import '../ui/widgets/pace_brand.dart';
 import 'providers.dart';
 
 class FitnessApp extends StatelessWidget {
@@ -55,8 +56,18 @@ class AuthGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authStateProvider);
     return auth.when(
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => const Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PaceLogo.symbol(),
+              SizedBox(height: AppTokens.space5),
+              CircularProgressIndicator(),
+            ],
+          ),
+        ),
+      ),
       error: (_, _) => const LandingScreen(),
       data: (id) => id == null ? const LandingScreen() : const MainShell(),
     );

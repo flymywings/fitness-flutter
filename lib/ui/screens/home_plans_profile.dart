@@ -5,6 +5,7 @@ import '../../app/providers.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
+import '../widgets/pace_brand.dart';
 import '../widgets/shared_widgets.dart';
 import 'desktop_workspace.dart';
 import 'pace_plan_widgets.dart';
@@ -206,15 +207,7 @@ class HomeScreen extends ConsumerWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Text(
-                  'PACE',
-                  style: text.headlineMedium?.copyWith(
-                    fontSize: 56,
-                    height: 1,
-                    letterSpacing: -3,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                const PaceLogo(width: 150),
                 const Spacer(),
                 const Flexible(
                   child: Divider(color: AppTokens.primary, thickness: 3),

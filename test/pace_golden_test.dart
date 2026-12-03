@@ -26,6 +26,14 @@ void main() {
     await tester.pump();
   }
 
+  // SVG logos decode asynchronously, outside the fake test clock.
+  Future<void> loadLogo(WidgetTester tester) async {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
+  }
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
@@ -57,12 +65,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     await loadHero(tester, 'welcome');
+    await loadLogo(tester);
     final screen = find.byKey(capture);
     await expectLater(screen, matchesGoldenFile('goldens/pace-welcome.png'));
 
     await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
     await loadHero(tester, 'login');
+    await loadLogo(tester);
     await expectLater(screen, matchesGoldenFile('goldens/pace-login.png'));
   });
 
